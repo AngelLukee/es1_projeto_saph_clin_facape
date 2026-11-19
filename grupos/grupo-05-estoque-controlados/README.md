@@ -7,18 +7,23 @@
 
 | Nome | Matrícula | Papel no grupo |
 | --- | --- | --- |
-| *preencher* | | requisitos |
-| *preencher* | | modelagem estrutural |
-| *preencher* | | modelagem comportamental |
-| *preencher* | | testes e rastreabilidade |
+| Lucas Almeida Costa | 26648 | requisitos, testes e rastreabilidade |
+| Luiz Gustavo Carvalho Sena de Miranda | 26709 | modelagem estrutural |
+| Ariel Jéfte Da Silva Almeida | 26200 | modelagem comportamental |
+
 
 ## Escopo do módulo (E1)
 
-- **Subprocesso:** Maletas de emergência, dispensação por lote, validade e reposição.
-- **Atores envolvidos:** EquipeIntervencao, FarmaceuticoHospitalar.
+### Problema resolvido
+- Elimina o registro manual em papel do consumo de medicamentos e insumos em campo e reduz divergências de estoque entre maletas de emergência e sistema
+- Previne riscos sanitários e legais ao impor validação de lote e validade, bloqueio imediato de itens vencidos ou sob suspeita sanitária e autorização rastreável para dispensação de controlados
+
+### Fronteiras do módulo (onde começa e termina)
+- **Início / Entrada:** consumo registrado em campo recebido via contrato **C4 (`consumo_farmaco`)** proveniente de **G03** (`item_id`, `lote`, `quantidade`, `via`/`horario`, `responsavel_id`, `prontuario_id`), bem como demandas de validação de lote e validade, travamento de itens, reposição de maleta e conciliação de estoque
+- **Fim / Saída:** baixa por lote, geração de solicitação de reposição, travamento de itens vencidos ou sob suspeita sanitária e publicação de eventos sensíveis (**C5**) para **G06** (`CONTROLADO_DISPENSADO`, `ITEM_TRAVADO`, `ESTOQUE_CONCILIADO`)
+- **Atores envolvidos:** `EquipeIntervencao` e `FarmaceuticoHospitalar` (em integração com **G03** e **G06**).
 - **Entidades de domínio (donas do módulo):** `ItemEstoque`, `Lote`, `Maleta`, `MovimentacaoEstoque`, `AutorizacaoDispensacao`.
-- **Entrada:** Contrato C4 `consumo_farmaco` (G3).
-- **Saída:** Baixa por lote, solicitação de reposição e trava de item.
+
 
 ### Fora do escopo do grupo
 
@@ -26,33 +31,27 @@
 - controlar leitos (G4).
 - compilar indicadores gerais (G6).
 
-> Se algo do escopo acima for necessário, consuma o **contrato** descrito em
-> `docs/arquitetura-modular.md` — não modele a entidade do vizinho.
 
-## Casos de uso esperados (E3)
+## Casos de uso (E3)
 
 - UC-G05-01 Registrar Consumo em Campo
 - UC-G05-02 Dispensar Controlado (`<<include>>` Validar Lote e Validade)
-- UC-G05-03 Solicitar Reposição de Maleta
+- UC-G05-03 Solicitar a Reposição de Maleta
 - UC-G05-04 Travar Item Suspeito ou Vencido
 - UC-G05-05 Conciliar Estoque da Maleta
-
-Use `docs/templates/caso-de-uso.md`. Mínimo: 4 casos de uso, sendo 2
-especificados textualmente e pelo menos um `<<include>>` e um `<<extend>>`
-justificados.
 
 ## Requisitos âncora (ponto de partida, não de chegada)
 
 | ID | Requisito funcional | Caso de uso |
 | --- | --- | --- |
-| RF-G05-01 | Controlar estoque por item, lote e validade | UC-G05-01 |
-| RF-G05-02 | Registrar dispensação com autor e vínculo ao prontuário | UC-G05-02 |
-| RF-G05-03 | Bloquear dispensação de lote vencido ou travado (RN-08) | UC-G05-02 |
-| RF-G05-04 | Exigir autorização farmacêutica para controlado (RN-07) | UC-G05-02 |
-| RF-G05-05 | Gerar solicitação de reposição após consumo | UC-G05-03 |
-| RF-G05-06 | Apontar divergência entre consumo registrado e estoque | UC-G05-05 |
-| RF-G05-07 | Travessar item sob suspeita sanitária com motivo | UC-G05-04 |
-| RF-G05-08 | Publicar eventos `CONTROLADO_DISPENSADO` e `ITEM_TRAVADO` | UC-G05-02 |
+| RF-G05-01 | Registrar consumo de itens da maleta em campo com `item_id`, `lote`, `quantidade`, `via`/`horario`, `responsavel_id` e `prontuario_id` | UC-G05-01 |
+| RF-G05-02 | Controlar saldo de estoque por item, lote e validade na maleta e vincular dispensação a autor e prontuário | UC-G05-02 |
+| RF-G05-03 | Validar lote e validade e bloquear dispensação/consumo de item vencido ou travado (RN-08) | UC-G05-02, UC-G05-04, UC-G05-01|
+| RF-G05-04 | Exigir e registrar autorização farmacêutica para dispensação de controlado (RN-07) | UC-G05-02 |
+| RF-G05-05 | Gerar solicitação de reposição após consumo ou redução do saldo | UC-G05-03 |
+| RF-G05-06 | Travar item vencido ou sob suspeita sanitária com motivo obrigatório (RN-08) | UC-G05-05 |
+| RF-G05-07 | Conciliar estoque físico da maleta com consumo registrado e apontar divergências | UC-G05-05 |
+| RF-G05-08 | Publicar eventos sensíveis (`CONTROLADO_DISPENSADO`, `ITEM_TRAVADO`, `ESTOQUE_CONCILIADO`)(RN-09) | UC-G05-01, UC-G05-02, UC-G05-04, UC-G05-05 |
 
 | ID | Requisito não funcional (com métrica) | Categoria |
 | --- | --- | --- |
@@ -62,9 +61,6 @@ justificados.
 | RNF-G05-04 | Alerta de vencimento com 30 dias de antecedência | usabilidade |
 | RNF-G05-05 | Dados aderentes à Portaria SVS/MS 344/1998 e RDC 22/2014 | conformidade |
 
-> Estes requisitos são **sementes** extraídas do contexto. O grupo deve
-> refiná-los, dividir os compostos e acrescentar o que a análise revelar.
-> Requisito copiado sem análise perde nota em profundidade.
 
 ## Eventos que o módulo publica para G06
 
@@ -82,9 +78,9 @@ justificados.
 
 | Artefato | M1 (Aula 18) | M2 (Aula 24) | M3 (Aula 27) |
 | --- | --- | --- | --- |
-| E1 Visão e escopo | pendente | — | — |
-| E2 Catálogo RF/RNF | pendente | — | — |
-| E3 Casos de uso | pendente | — | — |
+| E1 Visão e escopo | concluido | — | — |
+| E2 Catálogo RF/RNF | concluido | — | — |
+| E3 Casos de uso | concluido | — | — |
 | E4 Classes + dicionário | — | pendente | — |
 | E5 Sequência + estados | — | pendente | — |
 | E6 ADRs, matriz e testes | — | parcial | pendente |
