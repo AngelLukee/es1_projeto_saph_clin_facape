@@ -3,124 +3,160 @@
 ## Identificação
 
 | Campo | Valor |
-|---|---|
+| --- | --- |
 | **ID** | UC-G05-03 |
 | **Módulo** | G05 — Estoque de Fármacos Controlados |
 | **Ator primário** | FarmaceuticoHospitalar |
 | **Atores secundários** | EquipeIntervencao |
-| **Objetivo** | Gerar uma solicitação de reposição de itens da maleta após consumo ou redução do saldo disponível |
+| **Objetivo** | Registrar e acompanhar a necessidade de reposição e garantir que a entrada física seja autorizada e rastreável. |
 | **Requisitos rastreados** | RF-G05-05 |
 | **Prioridade** | essencial |
 
 ## Pré-condições
 
-- Existe uma maleta cadastrada e vinculada a uma equipe de intervenção.
-- Os itens e seus respectivos lotes estão registrados no estoque da maleta.
-- Existe registro de consumo ou identificação de redução do saldo disponível.
-- O responsável pela solicitação está identificado.
+- A maleta e o item possuem cadastro e identificação.
+- Existe redução de saldo ou necessidade manual de reposição identificada.
+- O farmacêutico possui perfil para autorizar reposição.
 
 ## Pós-condições
 
-- **Sucesso:** uma solicitação de reposição é registrada, contendo a identificação da maleta e dos itens que necessitam de reposição, e fica disponível para acompanhamento pelo farmacêutico hospitalar.
-- **Falha:** a solicitação não é gerada e o sistema registra o motivo da falha.
+- **Sucesso:** Solicitação registrada para maleta, item e quantidade; se aprovada e efetivada, a entrada por lote é registrada.
+- **Falha:** Nenhuma entrada é registrada sem aprovação e entrega física válida; consumo anterior permanece preservado.
 
 ## Fluxo principal
 
-1. O sistema identifica a necessidade de reposição após o registro de consumo ou a redução do saldo de um item.
-2. O sistema localiza a maleta relacionada à necessidade de reposição.
-3. O sistema identifica os itens e os respectivos lotes que necessitam de reposição.
-4. O sistema consulta o saldo disponível de cada item.
-5. O sistema identifica os itens cujo saldo está abaixo do estoque mínimo configurado ou que necessitam de reposição em decorrência do consumo.
-6. O sistema reúne os dados dos itens e suas respectivas quantidades necessárias.
-7. O sistema gera a solicitação de reposição vinculada à maleta.
-8. O sistema disponibiliza a solicitação para o farmacêutico hospitalar.
-9. O sistema confirma o registro da solicitação.
+1. O sistema identifica a necessidade de reposição após redução do saldo da maleta.
+2. O sistema consulta o saldo utilizável do item, considerando os lotes disponíveis.
+3. O sistema compara o saldo com o estoque mínimo configurado.
+4. O sistema calcula a quantidade necessária para recompor o saldo ao mínimo configurado.
+5. O sistema verifica se existe solicitação aberta para a mesma necessidade.
+6. O sistema registra a solicitação de reposição com maleta, item, quantidade e origem da necessidade.
+7. O sistema disponibiliza a solicitação ao farmacêutico hospitalar.
+8. O farmacêutico analisa a solicitação e registra a aprovação, a quantidade autorizada e o responsável.
+9. O farmacêutico confirma o recebimento físico dos itens e identifica lote e validade.
+10. O sistema verifica os dados do lote recebido e impede sua disponibilização quando vencido ou suspeito.
+11. O sistema registra `MovimentacaoEstoque` de entrada no lote da maleta pela quantidade recebida e aprovada.
+12. O sistema atualiza a situação da solicitação e confirma a reposição efetivada.
 
 ## Fluxos alternativos
 
-### FA-01 — Consumo não gera necessidade de reposição
+### FA-01 — Sem necessidade de reposição
 
-- **Condição:** após o registro do consumo, o saldo permanece dentro do limite mínimo configurado.
+- **Condição:** No passo 3, saldo utilizável superior ao estoque mínimo e sem solicitação manual.
 - **Passos:**
-  1. O sistema verifica que o saldo disponível não atingiu o nível mínimo.
-  2. O sistema não gera solicitação de reposição.
-  3. O sistema mantém o saldo atualizado.
-- **Estado final:** o consumo permanece registrado sem necessidade de reposição.
+  1. O sistema informa que não há reposição automática necessária.
+- **Reconvergência / estado final:** Encerra sem criar solicitação.
 
-### FA-02 — Necessidade de reposição identificada pelo farmacêutico
+### FA-02 — Solicitação manual
 
-- **Condição:** o farmacêutico hospitalar identifica a necessidade de reposição ao consultar o estoque da maleta.
+- **Condição:** O farmacêutico identifica necessidade por consumo, redução ou conciliação.
 - **Passos:**
-  1. O farmacêutico hospitalar consulta o estoque da maleta.
-  2. O sistema apresenta os itens com saldo reduzido ou abaixo do estoque mínimo.
-  3. O farmacêutico hospitalar seleciona os itens que necessitam de reposição.
-  4. O sistema reúne os itens selecionados e suas quantidades necessárias.
-  5. O sistema gera a solicitação de reposição.
-- **Reconvergência:** retorna ao passo 8 do fluxo principal.
+  1. O farmacêutico informa maleta, item, quantidade positiva e justificativa.
+  2. O sistema verifica o saldo e identifica a necessidade manual.
+- **Reconvergência / estado final:** Retorna ao passo 5.
+
+### FA-03 — Saldo igual ao mínimo
+
+- **Condição:** No passo 3, o saldo é igual ao mínimo.
+- **Passos:**
+  1. O sistema sinaliza o limite atingido.
+  2. O sistema mantém o alerta e permite que o farmacêutico informe quantidade positiva de reposição; não cria solicitação de quantidade zero.
+- **Reconvergência / estado final:** Retorna ao passo 5 com quantidade positiva definida; sem quantidade, permanece apenas a sinalização.
+
+### FA-04 — Solicitação aberta
+
+- **Condição:** No passo 5, já existe solicitação para a mesma necessidade.
+- **Passos:**
+  1. O sistema apresenta a solicitação existente.
+  2. O farmacêutico revisa a quantidade ainda necessária, sem duplicar a demanda.
+- **Reconvergência / estado final:** Retorna ao passo 7.
+
+### FA-05 — Solicitação registrada, entrega futura
+
+- **Condição:** Após o passo 7 ou 8, ainda não há aprovação ou entrega física.
+- **Passos:**
+  1. O sistema mantém a situação da solicitação para acompanhamento.
+- **Reconvergência / estado final:** Encerra a etapa atual; retoma no passo 8 ou 9 conforme a situação.
+
+### FA-06 — Reposição rejeitada
+
+- **Condição:** O farmacêutico não autoriza a solicitação.
+- **Passos:**
+  1. O farmacêutico registra o motivo da rejeição.
+  2. O sistema atualiza a situação da solicitação.
+- **Reconvergência / estado final:** Sem entrada de estoque.
 
 ## Fluxos de exceção
 
-### FE-01 — Maleta não localizada
+### FE-01 — Maleta ou item inexistente
 
-- **Condição:** a maleta relacionada à necessidade de reposição não é encontrada.
+- **Condição:** A identificação informada não corresponde a cadastro válido.
 - **Passos:**
-  1. O sistema identifica que a maleta não está cadastrada ou vinculada ao registro informado.
-  2. O sistema informa que não foi possível localizar a maleta.
-  3. O sistema registra a falha para auditoria.
-- **Estado final:** nenhuma solicitação de reposição é gerada.
+  1. O sistema informa a inconsistência.
+  2. O sistema impede a criação ou efetivação da solicitação incorreta.
+- **Estado final:** Nenhuma entrada ou solicitação inválida.
 
-### FE-02 — Item não localizado no estoque
+### FE-02 — Dados insuficientes
 
-- **Condição:** um dos itens identificados para reposição não possui cadastro ou registro correspondente no estoque da maleta.
+- **Condição:** Faltam identificação, quantidade positiva ou dados do lote na entrega.
 - **Passos:**
-  1. O sistema identifica a inconsistência do item.
-  2. O sistema informa qual item não foi localizado.
-  3. O sistema registra a ocorrência para auditoria.
-- **Estado final:** a solicitação referente ao item inconsistente não é gerada até a regularização dos dados.
+  1. O sistema aponta os dados ausentes.
+  2. O sistema mantém o registro válido existente e impede a etapa incompleta.
+- **Estado final:** Não ocorre entrada irregular.
 
-### FE-03 — Dados insuficientes para gerar a solicitação
+### FE-03 — Entrega irregular
 
-- **Condição:** faltam informações necessárias para identificar a maleta, o item ou a quantidade necessária.
+- **Condição:** Lote recebido vencido, sob suspeita ou quantidade superior à aprovada.
 - **Passos:**
-  1. O sistema identifica os dados ausentes ou inconsistentes.
-  2. O sistema informa as pendências.
-  3. O sistema impede a geração da solicitação com dados incompletos.
-- **Estado final:** a solicitação não é registrada.
+  1. O sistema impede a disponibilização da entrega irregular.
+  2. O farmacêutico registra a ocorrência e trata o lote identificado conforme UC-G05-04 quando aplicável.
+- **Estado final:** Sem entrada disponível indevida; solicitação mantém situação para análise.
+
+### FE-04 — Perfil sem permissão
+
+- **Condição:** O ator não possui perfil ou necessidade de acesso à informação solicitada.
+- **Passos:**
+  1. O sistema nega a operação.
+  2. O sistema registra a tentativa sensível, sem expor dados clínicos desnecessários.
+- **Estado final:** Nenhuma movimentação ou alteração de domínio é realizada.
 
 ## Regras de negócio aplicadas
 
 | Regra | Aplicação neste caso de uso |
-|---|---|
-| RF-G05-05 | Passos 1, 5 e 7 — gera solicitação de reposição após consumo ou redução do saldo |
-| RNF-G05-02 | Mantém a identificação dos itens e lotes relacionados ao estoque da maleta |
-| Regra de estoque mínimo | Passo 5 — considera o estoque mínimo configurado para identificar necessidade de reposição |
+| --- | --- |
+| RF-G05-05 | Passos 1 a 7 — gerar solicitação após consumo ou redução do saldo. |
+| Regra derivada — ADR-G05-05 | Saldo utilizável ≤ estoque mínimo sinaliza necessidade; quantidade positiva obrigatória. |
+| Glossário-base — Reposição | Reposição autorizada pelo farmacêutico antes da entrada. |
+| RN-08 | Passo 10 — lote irregular não fica disponível. |
 
 ## Relacionamentos
 
-- `<<extend>>` **UC-G05-01 Registrar Consumo em Campo** — a solicitação de reposição pode ocorrer após o registro de consumo quando o saldo atingir o nível mínimo ou houver necessidade de reposição.
-- Relaciona-se ao **UC-G05-05 Conciliar Estoque da Maleta**, pois a conciliação pode identificar divergências que indiquem necessidade de reposição, conforme decisão operacional do farmacêutico hospitalar.
+- `<<extend>>` UC-G05-01 — extensão após a baixa quando o saldo atinge ou fica abaixo do mínimo.
+- UC-G05-05 pode originar solicitação manual após análise farmacêutica; não implica ajuste automático de divergência.
 
 ## Dados manipulados
 
 | Entidade | Dado | Origem |
-|---|---|---|
-| Maleta | `idMaleta`, `identificacao`, `localizacao`, `status` | G05 |
-| ItemEstoque | `idItem`, `nome`, `estoqueMinimo`, `status` | G05 |
-| Lote | `idLote`, `numeroLote`, `dataValidade`, `quantidadeDisponivel`, `status` | G05 |
-| MovimentacaoEstoque | `idMovimentacao`, `tipo`, `quantidade`, `dataHora` | G05 |
-| Solicitação de reposição | Identificação da maleta, itens e quantidades necessárias | G05 |
+| --- | --- | --- |
+| Maleta / ItemEstoque / Lote | Identificadores, `estoqueMinimo`, saldo utilizável, validade, status | G05 |
+| Solicitação de reposição (registro de domínio a modelar) | Identificador, maleta, item, quantidade solicitada/aprovada/recebida, origem, status, responsável, justificativa e horários | G05 |
+| MovimentacaoEstoque | Tipo entrada, lote, maleta, quantidade, data/hora, responsável e referência à solicitação | G05 |
 
 ## Critérios de aceite
 
-- [ ] O sistema identifica a necessidade de reposição após consumo ou redução do saldo.
-- [ ] O sistema verifica o estoque mínimo configurado para os itens.
-- [ ] A solicitação contém a identificação da maleta e dos itens que necessitam de reposição.
-- [ ] A solicitação é disponibilizada ao farmacêutico hospitalar.
-- [ ] O sistema não gera solicitações com dados obrigatórios ausentes.
-- [ ] O sistema não gera solicitação quando não existe necessidade de reposição identificada.
+- [ ] Saldo acima do mínimo não gera solicitação automática.
+- [ ] Saldo no mínimo sinaliza necessidade; abaixo do mínimo é calculada quantidade positiva.
+- [ ] A mesma necessidade não cria solicitações abertas duplicadas.
+- [ ] A solicitação é disponibilizada ao farmacêutico.
+- [ ] Nenhuma entrada é efetivada sem aprovação e recebimento identificado.
+- [ ] Recebimento de lote vencido ou suspeito não aumenta saldo utilizável.
 
 ## Rastreabilidade
 
 | RF | Classe | Sequência | Teste |
-|---|---|---|---|
-| RF-G05-05 | Diagrama de classes | Pendente | Pendente |
+| --- | --- | --- | --- |
+| RF-G05-05 | Maleta, ItemEstoque, Lote, MovimentacaoEstoque | DS-G05-04 | CT-G05-04 |
+
+## Observações de consistência
+
+O limite e a recomposição ao mínimo são propostas de detalhamento da regra já existente. O CT-G05-04 deve explicitar o estoque mínimo (por exemplo, 5 para saldo após consumo de 3) para que a reposição esperada de 2 unidades seja verificável. O registro de solicitação precisa ser incorporado ao diagrama de classes e ao dicionário.

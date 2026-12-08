@@ -3,130 +3,167 @@
 ## Identificação
 
 | Campo | Valor |
-|---|---|
+| --- | --- |
 | **ID** | UC-G05-05 |
 | **Módulo** | G05 — Estoque de Fármacos Controlados |
 | **Ator primário** | FarmaceuticoHospitalar |
-| **Atores secundários** | EquipeIntervencao, Sistema de auditoria (G06) |
-| **Objetivo** | Comparar o estoque físico da maleta com o saldo registrado no sistema, identificando e registrando possíveis divergências |
+| **Atores secundários** | EquipeIntervencao; G06 — Auditoria |
+| **Objetivo** | Conferir estoque físico por lote e maleta, registrar sobra ou falta e encaminhar divergências para análise. |
 | **Requisitos rastreados** | RF-G05-07, RF-G05-08 |
 | **Prioridade** | essencial |
 
 ## Pré-condições
 
-- A maleta está cadastrada no sistema.
-- Os itens e seus respectivos lotes estão registrados no estoque da maleta.
-- O farmacêutico hospitalar possui acesso às informações do estoque.
-- A maleta está disponível para realização da conferência física.
+- A maleta está disponível para conferência física.
+- O farmacêutico possui acesso ao estoque da maleta.
+- Existe referência de saldo registrado para a conferência.
 
 ## Pós-condições
 
-- **Sucesso:** a conferência física é comparada com o saldo registrado, o resultado da conciliação é registrado e o evento `ESTOQUE_CONCILIADO` é publicado para G06.
-- **Falha:** a conciliação não é concluída, os dados do estoque permanecem inalterados e a falha é registrada para auditoria.
+- **Sucesso:** O resultado da conciliação identifica quantidades físicas e registradas, divergências e responsável; a conferência é registrada e o evento correspondente é encaminhado ao G06 conforme alinhamento do contrato.
+- **Falha:** Conferência incompleta não é confirmada; o saldo registrado não é ajustado automaticamente.
 
 ## Fluxo principal
 
-1. O farmacêutico hospitalar seleciona a maleta que será conciliada.
-2. O sistema consulta o saldo registrado de cada item e lote da maleta.
-3. O farmacêutico hospitalar realiza a contagem física dos itens existentes na maleta.
-4. O sistema recebe os dados da contagem física.
-5. O sistema compara as quantidades físicas com as quantidades registradas para cada item e lote.
-6. O sistema identifica se existem divergências entre o estoque físico e o estoque registrado.
-7. O sistema registra o resultado da conciliação, incluindo as divergências encontradas ou a ausência delas.
-8. O sistema consolida o resultado da conciliação.
-9. O sistema publica o evento sensível `ESTOQUE_CONCILIADO` para G06 conforme o contrato C5.
-10. O sistema apresenta o resultado da conciliação ao farmacêutico hospitalar.
+1. O farmacêutico seleciona a maleta.
+2. O sistema obtém o saldo registrado por item e lote no momento de referência.
+3. O farmacêutico realiza a contagem física dos itens, inclusive os lotes indisponíveis ainda presentes.
+4. O farmacêutico informa as quantidades físicas por item e lote.
+5. O sistema valida a completude da contagem e as identificações.
+6. O sistema compara quantidade física com saldo registrado por item e lote.
+7. O sistema calcula a diferença (quantidade física menos saldo registrado).
+8. O sistema registra o resultado da conciliação, responsável e horário.
+9. O sistema atualiza a data da última conferência após conclusão.
+10. O sistema registra e encaminha `ESTOQUE_CONCILIADO` para G06 conforme ADR-G05-04.
+11. O sistema apresenta o resultado ao farmacêutico.
 
 ## Fluxos alternativos
 
-### FA-01 — Estoque físico corresponde ao saldo registrado
+### FA-01 — Sem divergências
 
-- **Condição:** as quantidades físicas conferidas correspondem às quantidades registradas no sistema.
+- **Condição:** No passo 7, a diferença de cada item/lote é zero.
 - **Passos:**
-  1. O sistema identifica que não existem divergências.
-  2. O sistema registra a ausência de divergências.
-  3. O sistema consolida o resultado da conciliação.
-  4. O sistema publica o evento `ESTOQUE_CONCILIADO` para G06.
-- **Reconvergência:** retorna ao passo 10 do fluxo principal.
+  1. O sistema classifica a conferência como sem divergência.
+- **Reconvergência / estado final:** Retorna ao passo 8.
 
-### FA-02 — Divergências identificadas
+### FA-02 — Sobra ou falta de item, inclusive controlado
 
-- **Condição:** as quantidades físicas são diferentes das quantidades registradas no sistema.
+- **Condição:** No passo 7, a diferença não é zero.
 - **Passos:**
-  1. O sistema identifica os itens e lotes com divergências.
-  2. O sistema registra as quantidades físicas e registradas correspondentes.
-  3. O sistema consolida as divergências encontradas.
-  4. O sistema publica o evento `ESTOQUE_CONCILIADO` para G06.
-- **Reconvergência:** retorna ao passo 10 do fluxo principal.
+  1. O sistema registra a diferença com sinal: positiva para sobra e negativa para falta.
+  2. O sistema identifica o item, lote, maleta e movimentações relacionadas.
+  3. O farmacêutico analisa a ocorrência, confere os registros e documenta sua conclusão ou necessidade de investigação.
+  4. O sistema mantém a divergência registrada sem modificar automaticamente o saldo.
+- **Reconvergência / estado final:** Retorna ao passo 8; eventual regularização exige ação específica autorizada e justificada.
+
+### FA-03 — Necessidade de regularização após análise
+
+- **Condição:** O farmacêutico conclui que existe necessidade de correção de estoque.
+- **Passos:**
+  1. O farmacêutico registra a decisão, a justificativa e o responsável.
+  2. O sistema permite registrar uma movimentação de ajuste validada, preservando o histórico e vinculando a divergência.
+  3. O sistema impede ajuste negativo superior ao saldo ou disponibilização de lote irregular.
+- **Reconvergência / estado final:** A regularização é ação posterior registrada separadamente; não é uma correção automática da conciliação.
+
+### FA-04 — Necessidade de reposição identificada
+
+- **Condição:** Após análise, existe necessidade operacional de recompor a maleta.
+- **Passos:**
+  1. O farmacêutico inicia o UC-G05-03 com os dados da necessidade.
+- **Reconvergência / estado final:** A reposição segue sua própria aprovação e efetivação; o registro da divergência permanece.
 
 ## Fluxos de exceção
 
-### FE-01 — Maleta não localizada
+### FE-01 — Maleta inexistente
 
-- **Condição:** a maleta informada não existe ou não está cadastrada no sistema.
+- **Condição:** A maleta informada não está cadastrada.
 - **Passos:**
-  1. O sistema tenta localizar a maleta.
-  2. O sistema identifica que a maleta não foi encontrada.
-  3. O sistema informa a inconsistência ao farmacêutico hospitalar.
-  4. O sistema registra a falha para auditoria.
-- **Estado final:** a conciliação não é iniciada.
+  1. O sistema informa a inconsistência.
+  2. O sistema impede a conferência da maleta incorreta.
+- **Estado final:** Nenhuma conciliação concluída.
 
-### FE-02 — Dados incompletos da contagem física
+### FE-02 — Contagem incompleta ou inválida
 
-- **Condição:** a contagem física não contém informações suficientes para comparar os itens e seus respectivos lotes.
+- **Condição:** Faltam contagens, a unidade é incompatível ou existe quantidade negativa.
 - **Passos:**
-  1. O sistema identifica os dados ausentes.
-  2. O sistema informa as inconsistências ao farmacêutico hospitalar.
-  3. O sistema solicita a complementação das informações.
-- **Estado final:** a conciliação permanece pendente até a correção dos dados.
+  1. O sistema identifica os dados inconsistentes.
+  2. O sistema solicita a correção sem concluir a conferência.
+- **Estado final:** Conferência não concluída; saldo preservado.
 
-### FE-03 — Item ou lote não identificado
+### FE-03 — Item ou lote sem correspondência
 
-- **Condição:** durante a contagem física, um item ou lote não possui identificação correspondente no estoque registrado.
+- **Condição:** Um item físico não possui identificação correspondente no estoque registrado.
 - **Passos:**
-  1. O sistema identifica o item ou lote não correspondente.
-  2. O sistema registra a ocorrência como divergência.
-  3. O sistema inclui a ocorrência no resultado da conciliação.
-- **Estado final:** a ocorrência fica registrada para análise do farmacêutico hospitalar.
+  1. O sistema registra a ocorrência como divergência de identificação.
+  2. O sistema encaminha ao farmacêutico para análise sem incorporar o item automaticamente ao saldo disponível.
+- **Estado final:** Ocorrência vinculada à conferência; não há ajuste indevido.
+
+### FE-04 — Saldo alterado durante conferência
+
+- **Condição:** Existe movimentação após o momento de referência que compromete a comparação.
+- **Passos:**
+  1. O sistema identifica a alteração.
+  2. O farmacêutico reconcilia as movimentações do intervalo ou refaz a contagem com nova referência.
+- **Estado final:** Sem conclusão inconsistente até nova comparação.
+
+### FE-05 — G06 indisponível
+
+- **Condição:** A entrega do evento falha após o registro da operação ou tentativa.
+- **Passos:**
+  1. O sistema mantém o resultado local e o evento a entregar.
+  2. O sistema sinaliza a situação da entrega.
+  3. O sistema reenvia o mesmo evento com o mesmo `evento_id` e horário do fato.
+- **Estado final:** A operação local conserva seu resultado; a reentrega não repete a movimentação nem cria novo evento.
+
+### FE-06 — Perfil sem permissão
+
+- **Condição:** O ator não possui perfil ou necessidade de acesso à informação solicitada.
+- **Passos:**
+  1. O sistema nega a operação.
+  2. O sistema registra a tentativa sensível, sem expor dados clínicos desnecessários.
+- **Estado final:** Nenhuma movimentação ou alteração de domínio é realizada.
 
 ## Regras de negócio aplicadas
 
 | Regra | Aplicação neste caso de uso |
-|---|---|
-| RF-G05-07 | Passos 3 a 7 — compara o estoque físico com o saldo registrado e identifica divergências |
-| RN-09 | Passo 9 — publica evento sensível de conciliação para auditoria |
-| RNF-G05-02 | Preserva a rastreabilidade das informações dos lotes e das movimentações do estoque |
+| --- | --- |
+| RF-G05-07 | Passos 2 a 8 — comparação física versus registrada por lote. |
+| RN-09 | Passo 10 — evento sensível de conciliação. |
+| Regra derivada — ADR-G05-06 | Divergências não alteram saldo automaticamente; ajuste somente por ação autorizada, justificada e rastreável. |
+| RN-08 | Ajustes e conferência não liberam lote vencido ou sob suspeita. |
 
 ## Relacionamentos
 
-- Relaciona-se ao **UC-G05-01 Registrar Consumo em Campo**, pois os consumos registrados influenciam o saldo do estoque utilizado na conciliação.
-- Relaciona-se ao **UC-G05-03 Solicitar Reposição de Maleta**, pois divergências identificadas podem exigir análise e eventual necessidade de reposição.
+- UC-G05-01 e UC-G05-02 fornecem as movimentações usadas como referência para a conferência; não são inclusões obrigatórias.
+- UC-G05-03 pode ser iniciado por necessidade de reposição após análise do farmacêutico.
 
 ## Dados manipulados
 
 | Entidade | Dado | Origem |
-|---|---|---|
-| Maleta | `idMaleta`, `identificacao`, `localizacao`, `status`, `dataUltimaConferencia` | G05 |
-| ItemEstoque | `idItem`, `nome`, `unidadeMedida`, `status` | G05 |
-| Lote | `idLote`, `numeroLote`, `dataValidade`, `quantidadeDisponivel`, `status` | G05 |
-| MovimentacaoEstoque | `idMovimentacao`, `tipo`, `quantidade`, `dataHora`, `justificativa` | G05 |
-| Resultado da conciliação | Quantidade física, quantidade registrada, divergências identificadas e resultado da conferência | G05 |
-| EventoAuditoria (via C5) | `tipo` (`ESTOQUE_CONCILIADO`), `ator_id`, `entidade_id`, `ocorrido_em`, `resultado` | G05 → G06 |
+| --- | --- | --- |
+| Maleta / ItemEstoque / Lote | Identificadores, saldo registrado, unidade, validade, status, data da última conferência | G05 |
+| MovimentacaoEstoque | Tipo, quantidade, data/hora, responsável e justificativa | G05 |
+| Resultado da conciliação / divergência (registros a modelar) | Identificador, maleta, item, lote, saldo de referência, quantidade física, diferença, horário, responsável e situação de análise | G05 |
+| Evento sensível | Campos C5; designação `ESTOQUE_CONCILIADO` conforme acordo com G06 | G05 → G06 |
+
+O evento C5 contém `evento_id` imutável, `tipo`, `ator_id`, `papel`, `entidade`, `entidade_id`, `ocorrido_em`, `resultado` e `justificativa` quando exigida. A designação do evento segue o catálogo; a correspondência com o enum `tipo` segue o ADR-G05-04.
 
 ## Critérios de aceite
 
-- [ ] O sistema permite selecionar uma maleta para conciliação.
-- [ ] O sistema consulta os saldos registrados por item e lote.
-- [ ] A contagem física é comparada com os saldos registrados.
-- [ ] O sistema identifica e registra as divergências encontradas.
-- [ ] O sistema registra quando não existem divergências.
-- [ ] O resultado da conciliação é consolidado.
-- [ ] O evento `ESTOQUE_CONCILIADO` é publicado para G06.
-- [ ] O resultado da conciliação é apresentado ao farmacêutico hospitalar.
+- [ ] Saldo esperado 3 e contagem física 2 geram diferença -1 (falta de 1 unidade).
+- [ ] Saldo esperado 3 e contagem física 4 geram diferença +1 (sobra de 1 unidade).
+- [ ] Contagem igual ao saldo gera divergência zero.
+- [ ] Divergências ficam registradas para análise farmacêutica sem ajuste automático.
+- [ ] Ajuste posterior possui justificativa e responsável e preserva a conferência original.
+- [ ] O resultado é rastreável ao evento de conciliação sem duplicação por reentrega.
 
 ## Rastreabilidade
 
 | RF | Classe | Sequência | Teste |
-|---|---|---|---|
-| RF-G05-07 | Diagrama de classes | Atividades — Conciliação de estoque | Pendente |
-| RF-G05-08 | Diagrama de classes | Pendente | Pendente |
+| --- | --- | --- | --- |
+| RF-G05-07 | Maleta, ItemEstoque, Lote, MovimentacaoEstoque | DS-G05-05 | CT-G05-04 |
+| RF-G05-08 | Maleta, MovimentacaoEstoque | DS-G05-05 | CT-G05-04 |
+
+## Observações de consistência
+
+O procedimento físico de devolução/descarte de sobra de controlado não está especificado nas fontes; o modelo limita-se à indisponibilização sanitária quando necessária, registro, investigação e ajuste autorizado. O resultado de conciliação e suas divergências ainda precisam ser representados no modelo estrutural. A designação `ESTOQUE_CONCILIADO` já consta no README, mas exige alinhamento com G06.

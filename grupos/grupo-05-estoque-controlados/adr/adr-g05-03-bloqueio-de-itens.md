@@ -1,47 +1,48 @@
-# ADR-G05-03 — Bloqueio de Itens Vencidos ou Suspeitos
+# ADR-G05-03 — Lote vencido ou suspeito fica imediatamente indisponível
 
-- **Status:** Proposto
-- **Data:** 08/12/2026
-- **Responsável:** G05 — Estoque de Fármacos Controlados
+## Status
 
-## 1. Contexto
+`proposto`
 
-Medicamentos vencidos ou sob suspeita sanitária não podem continuar disponíveis para dispensação ou consumo.
+Data: 2026-12-08 (revisão documental)
 
-O sistema precisa representar o estado de cada lote e permitir o bloqueio de itens quando houver necessidade.
+Decisores: Lucas Almeida Costa, Luiz Gustavo Carvalho Sena de Miranda e Ariel Jéfte Da Silva Almeida.
 
-## 2. Decisão
+## Contexto
 
-O lote possuirá um atributo de status para representar sua situação no estoque.
+RN-08 determina travamento imediato de item vencido ou sob suspeita sanitária; RN-09 exige registro imutável das ações sensíveis. O modelo original possui estados `Disponivel`, `Vencido`, `Travado` e `Esgotado`, e o CT-G05-05 exige motivo para travamento manual. A sinalização de campo não pode deixar o lote disponível enquanto se aguarda avaliação farmacêutica.
 
-Os estados definidos no modelo são:
+## Decisão
 
-- `Disponivel`
-- `Vencido`
-- `Travado`
-- `Esgotado`
+O sistema mantém os quatro estados já definidos: `Disponivel`, `Vencido`, `Travado` e `Esgotado`. Suspeita identificada torna o lote `Travado` imediatamente, inclusive quando registrada pela equipe; vencimento torna o lote `Vencido` e igualmente indisponível. O bloqueio registra motivo, autor/origem e horário, sem reduzir o saldo físico. Solicitação manual sem motivo, quando não há condição sanitária conhecida, é negada; uma suspeita já identificada permanece impeditiva e pode ter o motivo detalhado posteriormente. O farmacêutico avalia o lote sem liberação automática. Conforme CT-G05-03, adota-se provisoriamente validade até o fim da data indicada e alerta entre 0 e 30 dias; a hipótese ainda depende de confirmação pelo grupo/professor.
 
-O bloqueio de um item deverá exigir o registro de um motivo e do responsável pela ação.
+## Alternativas consideradas
 
-Lotes vencidos ou travados não poderão ser utilizados em novas dispensações ou consumos.
+| Alternativa | Prós | Contras | Por que foi descartada |
+| --- | --- | --- | --- |
+| A. Bloqueio apenas após aprovação farmacêutica | Centraliza decisões | Mantém item suspeito utilizável durante espera | Viola RN-08 |
+| B. Bloqueio integral dos lotes do item | Implementação conceitual simples | Retira lotes sem relação com a suspeita | Perde seletividade por lote |
+| C. Bloqueio imediato por lote com motivo e histórico (escolhida) | Reduz risco e mantém rastreabilidade | Exige identificação e análise posterior | — |
 
-## 3. Justificativa
+## Consequências
 
-A utilização de estados permite identificar a situação de cada lote e aplicar regras de validação antes de qualquer movimentação de saída.
+**Positivas**
 
-A exigência de justificativa também permite manter a rastreabilidade dos bloqueios realizados.
+- Condição sanitária impeditiva não depende de comunicação com G06 ou confirmação posterior.
+- Preserva motivo e responsável pela restrição.
+- Mantém a máquina de estados original como base.
 
-## 4. Consequências
+**Negativas / custos**
 
-- O sistema deverá verificar o status e a validade do lote antes da dispensação.
-- O bloqueio deverá registrar motivo, responsável e data/hora.
-- A alteração de status deverá ser refletida no histórico de movimentações.
-- O evento `ITEM_TRAVADO` deverá ser publicado para o G06.
+- Equipe e farmacêutico precisam registrar a identificação correta do lote.
+- Máquina de estados e dicionário devem refletir transições imediatas e a regra de validade confirmada.
+- Retirada, devolução ou descarte físico exigem procedimento institucional; não são automaticamente realizados por alteração de status.
 
-## 5. Requisitos relacionados
+**Impactos em outros grupos**
 
-- RF-G05-03
-- RF-G05-06
-- RF-G05-08
-- RNF-G05-02
-- RNF-G05-05
+- G06 recebe `ITEM_TRAVADO` e resultados de tentativas sensíveis conforme C5.
+- G03 recebe negativa de saída quando o lote não está apto; não há mudança unilateral no contrato C4.
+
+## Como verificar
+
+UC-G05-04 e UC-G05-06; DS-G05-02 e máquina de estados; CT-G05-02, CT-G05-03 e CT-G05-05. Complementar teste de suspeita sinalizada em campo e de vencimento automático, verificando indisponibilidade mesmo com G06 fora do ar. A hipótese de validade precisa de confirmação antes da entrega.
