@@ -37,7 +37,7 @@
 - UC-G05-01 Registrar Consumo em Campo
 - UC-G05-02 Dispensar Controlado (`<<include>>` Validar Lote e Validade)
 - UC-G05-03 Solicitar a Reposição de Maleta
-- UC-G05-04 Travar Item Suspeito ou Vencido
+- UC-G05-04 Bloquear Item Vencido ou Suspeito
 - UC-G05-05 Conciliar Estoque da Maleta
 
 ## Requisitos âncora (ponto de partida, não de chegada)
@@ -49,7 +49,7 @@
 | RF-G05-03 | Validar lote e validade e bloquear dispensação/consumo de item vencido ou travado (RN-08) | UC-G05-02, UC-G05-04, UC-G05-01|
 | RF-G05-04 | Exigir e registrar autorização farmacêutica para dispensação de controlado (RN-07) | UC-G05-02 |
 | RF-G05-05 | Gerar solicitação de reposição após consumo ou redução do saldo | UC-G05-03 |
-| RF-G05-06 | Travar item vencido ou sob suspeita sanitária com motivo obrigatório (RN-08) | UC-G05-05 |
+| RF-G05-06 | Travar item vencido ou sob suspeita sanitária com motivo obrigatório (RN-08) | UC-G05-04 |
 | RF-G05-07 | Conciliar estoque físico da maleta com consumo registrado e apontar divergências | UC-G05-05 |
 | RF-G05-08 | Publicar eventos sensíveis (`CONTROLADO_DISPENSADO`, `ITEM_TRAVADO`, `ESTOQUE_CONCILIADO`)(RN-09) | UC-G05-01, UC-G05-02, UC-G05-04, UC-G05-05 |
 
@@ -81,12 +81,33 @@
 | E1 Visão e escopo | concluido | — | — |
 | E2 Catálogo RF/RNF | concluido | — | — |
 | E3 Casos de uso | concluido | — | — |
-| E4 Classes + dicionário | — | pendente | — |
-| E5 Sequência + estados | — | pendente | — |
-| E6 ADRs, matriz e testes | — | parcial | pendente |
-| E7 Protótipos + relatório | — | — | pendente |
+| E4 Classes + dicionário | — | concluido | — |
+| E5 Sequência + estados | — | concluido | — |
+| E6 ADRs, matriz e testes | — | concluido | concluido |
+| E7 Protótipos + relatório | — | — | parcial (relatório pronto, wireframes em andamento) |
 
 Atualize esta tabela a cada PR: é o primeiro lugar onde o professor olha.
+
+## Relatório técnico (E7)
+
+### Decisões
+
+- **Estoque por lote** (ADR-G05-01): saldo, validade e trava ficam no lote, o que permite travar um lote suspeito sem bloquear os demais do mesmo fármaco.
+- **Autorização antes da baixa** (ADR-G05-02): controlado só sai com `AutorizacaoDispensacao` registrada, e tentativas negadas ficam auditáveis.
+- **Bloqueio, integração e reposição** (ADR-G05-03 a 05): trava com motivo obrigatório, eventos C5 para G06 a partir do contrato C4 de G03, e conciliação que aponta divergência.
+
+### Dificuldades
+
+- Os requisitos âncora do README e os casos de uso usavam numeração e nomes diferentes (por exemplo, RF-G05-06 ligado ao caso de uso errado e "Travar" contra "Bloquear"); a matriz foi refeita a partir dos casos de uso.
+- O dia exato em que um lote passa a vencido não está definido nos requisitos; o CT-G05-03 assume que o lote vale durante o dia inteiro da validade.
+
+### Limitações
+
+- Não há fluxo para dispensação em urgência extrema sem o farmacêutico: a baixa de controlado depende da autorização.
+- O tratamento de sobra de controlado não está modelado.
+- A regra do dia de validade (CT-G05-03) precisa de confirmação.
+- Os casos de teste estão escritos, mas não foram executados (resultado obtido: não executado).
+- Os wireframes ficam para o final da entrega.
 
 ## Como rodar a validação local
 
