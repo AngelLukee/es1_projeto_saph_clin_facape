@@ -76,7 +76,6 @@ Fonte: [Arquitetura modular, seção 5](../../docs/arquitetura-modular.md). A ma
 | Confirmar regra do dia da validade e alvos refinados dos RNFs; verificar as normas citadas no RNF-G05-05. | CT-G05-03, RNFs e conformidade. | Revisão pelo grupo antes da banca. |
 | Validar propostas dos ADRs, identificação do consumo com G03 e mapeamento de eventos com G06. | Coerência modular, idempotência e indicadores. | Antes da validação final dos contratos. |
 | Conferir os casos de teste com a modelagem e registrar somente resultados realmente obtidos. | E6; sem execução não há comprovação de resultado ou desempenho. | Após revisão do modelo. |
-| Elaborar os protótipos. | E7; não impede o preenchimento da matriz. | Etapa de prototipação. |
 
 Os prazos acima indicam a ordem de revisão sugerida, sem estabelecer datas ou compromissos que o grupo ainda não confirmou.
 

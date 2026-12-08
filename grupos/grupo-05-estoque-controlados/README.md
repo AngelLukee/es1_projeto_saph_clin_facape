@@ -151,9 +151,35 @@ Os cinco testes cobrem documentalmente os oito RFs, incluindo o teste de frontei
 | E4 Classes + dicionário | — | parcial | revisão de coerência e fontes editáveis necessárias |
 | E5 Sequência + estados + atividades | — | parcial | revisão de coerência e fontes editáveis necessárias |
 | E6 ADRs, matriz e testes | — | revisado | matriz preenchida; ADRs propostos e testes não executados |
-| E7 Protótipos + relatório | — | — | parcial (relatório atualizado; protótipos a elaborar) |
+| E7 Protótipos + relatório | — | — | concluído |
 
-## Relatório técnico (E7)
+## Relatório técnico e protótipos(E7)
+
+# 7.1. Protótipos de baixa fidelidade
+
+Os protótipos foram desenvolvidos com base nos requisitos funcionais
+e nos casos de uso definidos pelo grupo, com o objetivo de representar
+as principais funcionalidades do módulo de controle de estoque de fármacos.
+
+Durante a elaboração dos wireframes, priorizamos a organização das
+informações e a interação dos usuários com o sistema, sem aprofundar
+aspectos visuais ou detalhes de implementação.
+
+#### Objetivos da prototipação
+
+- Representar as principais funcionalidades do módulo.
+- Demonstrar a interação dos usuários com o sistema.
+- Facilitar a compreensão dos requisitos e casos de uso.
+- Representar as regras de negócio na interface.
+- Auxiliar na identificação de possíveis melhorias na modelagem.
+
+#### Arquivos dos protótipos
+
+Os protótipos estão disponíveis na pasta
+[`prototipos/`](./prototipos/), juntamente com seus arquivos
+editáveis e respectivas exportações.
+
+### 7.2. Relatório Técnico
 
 ### Decisões
 
@@ -179,7 +205,6 @@ Os cinco testes cobrem documentalmente os oito RFs, incluindo o teste de frontei
 - Os diagramas e o dicionário existentes não incorporam integralmente as revisões textuais, incluindo saldo por maleta, campos C4, autorização prévia e reentrega C5. As fontes editáveis dos diagramas anteriores não foram incluídas nesta revisão.
 - A regra do dia de validade, as propostas dos ADRs, o vínculo inequívoco do consumo e o mapeamento C5 precisam ser confirmados. O RNF-G05-05 exige verificação humana das normas citadas.
 - Os testes estão especificados, mas não executados; não comprovamos desempenho, integração ou conformidade normativa.
-- Os wireframes serão elaborados em outra etapa.
 
 ### O que faríamos diferente com mais tempo
 
