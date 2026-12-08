@@ -3,18 +3,19 @@
 > Preencha conforme o modelo em `docs/templates/matriz-rastreabilidade.md`.
 > Célula vazia é pendência: use `pendente` explicitamente.
 
+
 ## Requisitos funcionais
 
 | RF | Descrição curta | Caso de uso | Classe(s) | Sequência | Caso de teste | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| RF-G05-01 | Controlar estoque por item, lote e validade | UC-G05-01 | | | | pendente |
-| RF-G05-02 | Registrar dispensação com autor e vínculo ao prontuário | UC-G05-02 | | | | pendente |
-| RF-G05-03 | Bloquear dispensação de lote vencido ou travado (RN-08) | UC-G05-02 | | | | pendente |
-| RF-G05-04 | Exigir autorização farmacêutica para controlado (RN-07) | UC-G05-02 | | | | pendente |
-| RF-G05-05 | Gerar solicitação de reposição após consumo | UC-G05-03 | | | | pendente |
-| RF-G05-06 | Apontar divergência entre consumo registrado e estoque | UC-G05-05 | | | | pendente |
-| RF-G05-07 | Travessar item sob suspeita sanitária com motivo | UC-G05-04 | | | | pendente |
-| RF-G05-08 | Publicar eventos `CONTROLADO_DISPENSADO` e `ITEM_TRAVADO` | UC-G05-02 | | | | pendente |
+| RF-G05-01 | Controlar estoque por item, lote e validade | UC-G05-01 | Diagrama de classes | Máquina de estados do lote | pendente | Modelado |
+| RF-G05-02 | Registrar dispensação com autor e vínculo ao prontuário | UC-G05-02 | Diagrama de classes | Registrar consumo | pendente | Modelado |
+| RF-G05-03 | Bloquear dispensação de lote vencido ou travado (RN-08) | UC-G05-02 | Diagrama de classes | Máquina de estados do lote | pendente | Modelado |
+| RF-G05-04 | Exigir autorização farmacêutica para controlado (RN-07) | UC-G05-02 | Diagrama de classes | pendente | pendente | Pendente |
+| RF-G05-05 | Gerar solicitação de reposição após consumo | UC-G05-03 | Diagrama de classes | Registrar consumo | pendente | Modelado |
+| RF-G05-06 | Apontar divergência entre consumo registrado e estoque | UC-G05-05 | Diagrama de classes | Atividades — Conciliação de estoque | pendente | Modelado |
+| RF-G05-07 | Travessar item sob suspeita sanitária com motivo | UC-G05-04 | Diagrama de classes | Bloquear item / Máquina de estados do lote | pendente | Modelado |
+| RF-G05-08 | Publicar eventos CONTROLADO_DISPENSADO e ITEM_TRAVADO | UC-G05-02 | Diagrama de classes | Registrar consumo / Bloquear item | pendente | Modelado |
 
 ## Requisitos não funcionais
 
